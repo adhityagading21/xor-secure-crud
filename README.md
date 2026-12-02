@@ -1,38 +1,37 @@
 # XOR Secure CRUD
 
-Aplikasi CRUD berbasis web menggunakan Python Flask dan MySQL/MariaDB. Pesan yang dimasukkan pengguna dienkripsi menggunakan metode Stream XOR sebelum disimpan ke database. Saat data ditampilkan atau diedit, aplikasi mendekripsi ciphertext menggunakan secret key dan nonce yang tersimpan.
+Aplikasi CRUD berbasis web menggunakan Python Flask dan MySQL/MariaDB. Pesan yang dimasukkan pengguna dienkripsi menggunakan metode Stream XOR sebelum disimpan ke database. Ketika data dibaca atau diedit, aplikasi mendekripsi ciphertext menggunakan secret key dan nonce yang tersimpan.
 
 ## Fitur
 
-- Menambahkan data dan mengenkripsi pesan sebelum disimpan.
-- Menampilkan data dengan mendekripsi pesan dari database.
-- Mengubah data dan mengenkripsi ulang pesan menggunakan nonce baru.
-- Menghapus data berdasarkan ID.
-- Melihat ciphertext dan nonce melalui Ciphertext Viewer.
+- Create: menambahkan data dan mengenkripsi pesan sebelum disimpan.
+- Read: menampilkan data dengan mendekripsi pesan dari database.
+- Update: mengubah data dan mengenkripsi ulang pesan menggunakan nonce baru.
+- Delete: menghapus data berdasarkan ID.
+- Ciphertext Viewer: menampilkan ciphertext dan nonce yang tersimpan.
 
 ## Teknologi
 
-- Python
-- Flask
+- Python dan Flask
 - MySQL/MariaDB
 - HTML dan CSS
-- HMAC-SHA256
-- Base64
+- HMAC-SHA256 untuk pembentukan keystream
+- Base64 untuk representasi data biner
 
-## Cara Kerja Enkripsi
+## Implementasi Stream XOR
 
-Program menerapkan operasi XOR antara plaintext dan keystream.
+Enkripsi dilakukan dengan operasi XOR antara plaintext dan keystream. Proses dekripsi menggunakan operasi yang sama dengan keystream yang identik.
 
 ```text
-Enkripsi : Ciphertext = Plaintext XOR Keystream
-Dekripsi : Plaintext  = Ciphertext XOR Keystream
+Ciphertext = Plaintext XOR Keystream
+Plaintext  = Ciphertext XOR Keystream
 ```
 
-Keystream dibentuk menggunakan HMAC-SHA256. Secret key menjadi kunci HMAC, sedangkan nonce dan counter menjadi bagian dari data yang diproses. Nonce dibuat secara acak setiap kali pesan dienkripsi.
+Keystream dibentuk menggunakan HMAC-SHA256. Secret key digunakan sebagai kunci HMAC, sedangkan nonce dan counter menjadi bagian dari input. Nonce dibuat secara acak pada setiap proses enkripsi.
 
 ### Pembentukan keystream
 
-Fungsi `generate_keystream()` membentuk keystream sesuai panjang data. Setiap blok HMAC-SHA256 menghasilkan 32 byte. Jika panjang tersebut belum mencukupi, counter dinaikkan untuk menghasilkan blok berikutnya.
+Fungsi `generate_keystream()` menghasilkan blok keystream sampai panjangnya mencukupi data yang akan diproses. Setiap hasil HMAC-SHA256 menghasilkan 32 byte.
 
 ```python
 def generate_keystream(key, nonce, length):
@@ -51,7 +50,7 @@ def generate_keystream(key, nonce, length):
 
 ### Enkripsi
 
-Fungsi `encrypt()` mengubah pesan menjadi byte UTF-8, membuat nonce acak 16 byte, lalu melakukan XOR antara plaintext dan keystream. Hasil ciphertext dan nonce diubah ke Base64 agar dapat disimpan sebagai teks di database.
+Fungsi `encrypt()` mengubah plaintext menjadi byte UTF-8, membuat nonce acak 16 byte, lalu melakukan XOR dengan keystream. Ciphertext dan nonce dikodekan menggunakan Base64 sebelum dikembalikan untuk disimpan ke database.
 
 ```python
 def encrypt(plaintext, key):
@@ -69,7 +68,7 @@ def encrypt(plaintext, key):
 
 ### Dekripsi
 
-Fungsi `decrypt()` mengembalikan ciphertext dan nonce dari Base64 ke bentuk byte. Keystream dibentuk kembali menggunakan secret key dan nonce yang sama. Hasil XOR antara ciphertext dan keystream kemudian dikembalikan menjadi plaintext.
+Fungsi `decrypt()` mendekode ciphertext dan nonce dari Base64, membentuk kembali keystream dengan secret key dan nonce yang sama, lalu melakukan operasi XOR untuk memperoleh plaintext.
 
 ```python
 def decrypt(ciphertext_base64, nonce_base64, key):
@@ -82,87 +81,87 @@ def decrypt(ciphertext_base64, nonce_base64, key):
     return plaintext_bytes.decode("utf-8")
 ```
 
-Secret key yang sama dan nonce yang tersimpan diperlukan agar keystream saat dekripsi sama dengan keystream saat enkripsi.
-
 ## Alur Aplikasi
 
-Route aplikasi berada di `app.py`, fungsi enkripsi dan dekripsi berada di `crypto.py`, sedangkan koneksi database diatur melalui `database.py`.
+Route aplikasi dikelola di `app.py`, proses enkripsi dan dekripsi berada di `crypto.py`, sedangkan koneksi database diatur di `database.py`.
 
-- **Create:** aplikasi menerima nama dan pesan, memanggil `encrypt()`, lalu menyimpan nama, ciphertext, dan nonce ke tabel `encrypted_data`.
-- **Read:** aplikasi mengambil record dari database, memanggil `decrypt()` untuk membaca pesan, lalu menampilkan plaintext.
-- **Update:** aplikasi mendekripsi pesan saat form edit dibuka. Ketika perubahan disimpan, pesan dienkripsi kembali dan menggunakan nonce baru.
-- **Delete:** aplikasi menghapus record berdasarkan ID. Proses ini tidak memerlukan enkripsi atau dekripsi.
-- **Ciphertext Viewer:** aplikasi menampilkan ciphertext dan nonce yang tersimpan di database.
+- **Create:** data dari form divalidasi, pesan dienkripsi, lalu nama, ciphertext, dan nonce disimpan ke tabel `encrypted_data`.
+- **Read:** aplikasi mengambil record dari database, mendekripsi ciphertext, lalu menampilkan pesan aslinya.
+- **Update:** pesan didekripsi saat form edit ditampilkan. Setelah perubahan disimpan, pesan dienkripsi kembali dengan nonce baru.
+- **Delete:** record dihapus berdasarkan ID.
+- **Ciphertext Viewer:** menampilkan ciphertext dan nonce dari record yang dipilih.
 
-## Tampilan dan Hasil Pengujian
-
-Bagian ini berisi tangkapan layar aplikasi dan hasil pengujian. Simpan gambar di folder `screenshots/` pada direktori utama project, lalu gunakan nama file seperti contoh di bawah. Jika nama file berbeda, sesuaikan alamat gambarnya.
+## Dokumentasi Aplikasi
 
 ### Halaman utama
 
-Menampilkan daftar data yang tersimpan. Pesan ditampilkan dalam bentuk plaintext setelah proses dekripsi.
+Daftar data yang tersimpan. Pesan ditampilkan dalam bentuk plaintext setelah berhasil didekripsi.
 
-![Halaman utama](screenshots/dashboard.png)
+![Halaman utama aplikasi](screenshots/01-dashboard.png)
 
-### Form tambah data
+### Menambahkan data
 
-Data pesan dimasukkan melalui form. Sebelum disimpan, aplikasi mengenkripsi pesan terlebih dahulu.
+Form untuk memasukkan nama dan pesan baru.
 
-![Form tambah data](screenshots/create.png)
+![Form tambah data](screenshots/02-create.png)
 
-### Ciphertext Viewer
+### Hasil enkripsi
 
-Menampilkan ciphertext dan nonce yang disimpan di database untuk record yang dipilih.
+Ciphertext dan nonce yang dihasilkan untuk salah satu record.
 
-![Ciphertext Viewer](screenshots/ciphertext-viewer.png)
+![Ciphertext Viewer](screenshots/03-ciphertext-viewer.png)
 
-### Data pada database
+### Data di database
 
-Contoh record pada tabel `encrypted_data`. Kolom `ciphertext` berisi hasil enkripsi, sedangkan `nonce` menyimpan nonce dalam format Base64.
+Record pada tabel `encrypted_data`. Kolom `ciphertext` dan `nonce` berisi nilai yang disimpan oleh aplikasi.
 
-![Data pada database](screenshots/database-record.png)
+![Data pada database](screenshots/04-database-record.png)
 
-### Hasil update dan delete
+### Memperbarui data
 
-Lampirkan tangkapan layar yang menunjukkan data berhasil diperbarui dan data berhasil dihapus. Jika aplikasi tidak menampilkan notifikasi khusus, gunakan screenshot halaman sebelum dan sesudah operasi sebagai bukti.
+Tampilan data setelah proses update berhasil dilakukan.
 
-![Hasil update](screenshots/update.png)
+![Hasil update data](screenshots/05-update.png)
 
-![Hasil delete](screenshots/delete.png)
+### Menghapus data
+
+Tampilan daftar data setelah record yang dipilih berhasil dihapus.
+
+![Hasil delete data](screenshots/06-delete.png)
 
 ## Database
 
-Database yang digunakan bernama `xor_secure_crud` dengan satu tabel utama, yaitu `encrypted_data`.
+Database bernama `xor_secure_crud` dengan tabel utama `encrypted_data`.
 
 | Kolom | Tipe Data | Keterangan |
 |---|---|---|
 | `id` | INT | Primary key, auto increment |
 | `name` | VARCHAR(100) | Nama data |
-| `ciphertext` | TEXT | Pesan dalam bentuk ciphertext Base64 |
-| `nonce` | VARCHAR(64) | Nonce dalam bentuk Base64 |
+| `ciphertext` | TEXT | Pesan terenkripsi dalam format Base64 |
+| `nonce` | VARCHAR(64) | Nonce dalam format Base64 |
 | `created_at` | TIMESTAMP | Waktu data dibuat |
 | `updated_at` | TIMESTAMP | Waktu data diperbarui |
 
-File dump database tersedia di `database/xor_secure_crud.sql`.
+Dump database tersedia di `database/xor_secure_crud.sql`.
 
 ## Menjalankan Aplikasi
 
-Aplikasi dapat dijalankan di Windows, Linux, maupun macOS selama Python 3 dan MySQL/MariaDB tersedia. Perintah aktivasi virtual environment berbeda sesuai sistem operasi.
+Aplikasi dapat dijalankan pada Windows, Linux, maupun macOS selama Python 3 dan MySQL/MariaDB tersedia.
 
-### 1. Ambil source code
+### 1. Clone repository
 
 ```bash
 git clone https://github.com/adhityagading21/xor-secure-crud.git
 cd xor-secure-crud
 ```
 
-### 2. Buat dan aktifkan virtual environment
+### 2. Buat virtual environment
 
 ```bash
 python -m venv venv
 ```
 
-Aktifkan sesuai sistem operasi.
+Aktifkan virtual environment sesuai sistem operasi.
 
 **Windows PowerShell**
 
@@ -186,7 +185,7 @@ pip install -r requirements.txt
 
 Pastikan layanan MySQL/MariaDB sudah berjalan. Buat database bernama `xor_secure_crud`, kemudian import file `database/xor_secure_crud.sql`.
 
-Database dapat dibuat dan di-import melalui phpMyAdmin atau client MySQL/MariaDB. Jika menggunakan command line, buat database terlebih dahulu:
+Database dapat dibuat melalui phpMyAdmin atau client MySQL/MariaDB. Jika menggunakan command line:
 
 ```sql
 CREATE DATABASE xor_secure_crud;
@@ -198,28 +197,26 @@ Kemudian import dump:
 mysql -u root -p xor_secure_crud < database/xor_secure_crud.sql
 ```
 
-Sesuaikan username dan metode autentikasi database dengan konfigurasi di komputer masing-masing.
+Sesuaikan username dan metode autentikasi database dengan konfigurasi lokal.
 
-### 5. Atur konfigurasi aplikasi
+### 5. Konfigurasi aplikasi
 
 Buat file `.env` di direktori utama project dengan mengacu pada `.env.example`.
-
-Contoh:
 
 ```env
 XOR_SECRET_KEY=isi_dengan_secret_key_hex_64_karakter
 FLASK_SECRET_KEY=isi_dengan_secret_key_flask
 ```
 
-Buat dua nilai key yang berbeda. Salah satu cara membuat key adalah menggunakan Python:
+Buat dua key yang berbeda. Key dapat dibuat menggunakan Python:
 
 ```bash
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Jalankan perintah tersebut dua kali. Gunakan hasil pertama untuk `XOR_SECRET_KEY` dan hasil kedua untuk `FLASK_SECRET_KEY`.
+Jalankan perintah tersebut dua kali. Gunakan satu hasil untuk `XOR_SECRET_KEY` dan hasil lainnya untuk `FLASK_SECRET_KEY`.
 
-Selanjutnya, buka `database.py` dan sesuaikan konfigurasi koneksi database dengan lingkungan yang digunakan:
+Sesuaikan konfigurasi koneksi database di `database.py` dengan lingkungan yang digunakan:
 
 ```python
 DB_CONFIG = {
@@ -233,13 +230,13 @@ DB_CONFIG = {
 
 ### 6. Jalankan aplikasi
 
-Pastikan virtual environment aktif dan database sudah berjalan, lalu jalankan:
+Pastikan virtual environment aktif dan database berjalan.
 
 ```bash
 python app.py
 ```
 
-Buka alamat berikut di browser:
+Buka aplikasi melalui browser:
 
 ```text
 http://127.0.0.1:5000
@@ -247,7 +244,7 @@ http://127.0.0.1:5000
 
 ## Pengujian
 
-Pengujian dilakukan melalui aplikasi dengan mencoba menambahkan data, melihat pesan yang sudah didekripsi, mengubah data, membuka Ciphertext Viewer, dan menghapus data. File `test_crypto.py` dan `test_database.py` juga tersedia untuk pengujian fungsi kriptografi dan koneksi database.
+Pengujian dilakukan melalui aplikasi dengan mencoba menambahkan, membaca, mengubah, dan menghapus data. Ciphertext Viewer dan isi tabel database digunakan untuk memeriksa hasil penyimpanan ciphertext dan nonce. File `test_crypto.py` dan `test_database.py` juga tersedia untuk pengujian fungsi kriptografi dan koneksi database.
 
 ## Struktur Project
 
@@ -263,12 +260,12 @@ xor-secure-crud/
 ├── database/
 │   └── xor_secure_crud.sql
 ├── screenshots/
-│   ├── dashboard.png
-│   ├── create.png
-│   ├── ciphertext-viewer.png
-│   ├── database-record.png
-│   ├── update.png
-│   └── delete.png
+│   ├── 01-dashboard.png
+│   ├── 02-create.png
+│   ├── 03-ciphertext-viewer.png
+│   ├── 04-database-record.png
+│   ├── 05-update.png
+│   └── 06-delete.png
 ├── templates/
 │   ├── base.html
 │   ├── index.html
@@ -279,4 +276,3 @@ xor-secure-crud/
 └── test_insert.py
 ```
 
-Catatan: `XOR_SECRET_KEY` harus disimpan dengan aman dan tetap sama agar data yang sudah tersimpan dapat didekripsi kembali. Jangan mengunggah file `.env` ke repository.
