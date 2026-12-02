@@ -44,7 +44,6 @@ def generate_keystream(key, nonce, length):
 
         keystream += hash_block
         counter += 1
-
     return keystream[:length]
 ```
 
@@ -59,7 +58,6 @@ def encrypt(plaintext, key):
 
     keystream = generate_keystream(key, nonce, len(plaintext_bytes))
     ciphertext = bytes(p ^ k for p, k in zip(plaintext_bytes, keystream))
-
     return (
         base64.b64encode(ciphertext).decode("utf-8"),
         base64.b64encode(nonce).decode("utf-8")
@@ -77,7 +75,6 @@ def decrypt(ciphertext_base64, nonce_base64, key):
 
     keystream = generate_keystream(key, nonce, len(ciphertext))
     plaintext_bytes = bytes(c ^ k for c, k in zip(ciphertext, keystream))
-
     return plaintext_bytes.decode("utf-8")
 ```
 
@@ -272,7 +269,5 @@ xor-secure-crud/
 │   ├── form.html
 │   └── ciphertext.html
 ├── test_crypto.py
-├── test_database.py
-└── test_insert.py
+└── test_database.py
 ```
-
