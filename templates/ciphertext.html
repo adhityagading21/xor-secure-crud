@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2>Encrypted Data Details</h2>
+
+<p><strong>Record ID:</strong> {{ record.id }}</p>
+
+<p><strong>Name:</strong> {{ record.name }}</p>
+
+<hr>
+
+<h3>Ciphertext (Base64)</h3>
+
+<textarea rows="5" readonly>{{ record.ciphertext }}</textarea>
+
+<h3>Nonce (Base64)</h3>
+
+<textarea rows="2" readonly>{{ record.nonce }}</textarea>
+
+<p>
+    <a href="{{ url_for('index') }}" class="btn">
+        Back
+    </a>
+</p>
+
+{% endblock %}
