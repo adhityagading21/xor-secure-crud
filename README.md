@@ -4,9 +4,9 @@
 
 XOR Secure CRUD adalah aplikasi sederhana berbasis web yang dibuat untuk memenuhi tugas implementasi kriptografi.
 
-Aplikasi ini menggunakan algoritma Stream XOR untuk mengenkripsi dan mendekripsi data sebelum disimpan ke database MySQL/MariaDB.
+Aplikasi ini menggunakan metode Stream XOR untuk mengenkripsi dan mendekripsi pesan sebelum disimpan ke database MySQL/MariaDB.
 
-Tujuan aplikasi ini adalah menunjukkan bagaimana proses enkripsi dan dekripsi dapat diterapkan pada operasi CRUD (Create, Read, Update, Delete). Pesan yang disimpan di database tidak berbentuk teks asli, melainkan sudah dalam bentuk ciphertext.
+Tujuan aplikasi ini adalah menunjukkan penerapan proses enkripsi dan dekripsi pada operasi CRUD (Create, Read, Update, Delete). Pesan disimpan di database dalam bentuk ciphertext, bukan teks aslinya.
 
 ## Teknologi yang Digunakan
 
@@ -72,18 +72,22 @@ xor-secure-crud/
 ├── crypto.py
 ├── database.py
 ├── requirements.txt
-├── .env
 ├── .env.example
 ├── .gitignore
 ├── README.md
 ├── database/
 │   └── xor_secure_crud.sql
-└── templates/
-    ├── base.html
-    ├── index.html
-    ├── form.html
-    └── ciphertext.html
+├── templates/
+│   ├── base.html
+│   ├── index.html
+│   ├── form.html
+│   └── ciphertext.html
+├── test_crypto.py
+├── test_database.py
+└── test_insert.py
 ```
+
+File `.env` dibuat sendiri di komputer masing-masing saat menjalankan aplikasi. File tersebut tidak disertakan di repository karena berisi secret key.
 
 ## Persiapan Sebelum Menjalankan Aplikasi
 
@@ -91,10 +95,10 @@ Pastikan Python 3, XAMPP atau MySQL/MariaDB, dan web browser sudah tersedia.
 
 ### 1. Clone Repository
 
-Ganti `USERNAME` dengan username GitHub kamu.
+Jalankan perintah berikut:
 
 ```bash
-git clone https://github.com/USERNAME/xor-secure-crud.git
+git clone https://github.com/adhityagading21/xor-secure-crud.git
 cd xor-secure-crud
 ```
 
@@ -107,7 +111,7 @@ python -m venv venv
 Aktifkan virtual environment melalui Windows PowerShell:
 
 ```powershell
-.env\Scripts\Activate.ps1
+.\venv\Scripts\Activate.ps1
 ```
 
 ### 3. Install Library
@@ -132,9 +136,9 @@ database/xor_secure_crud.sql
 
 ### 5. Menyiapkan Environment Variable
 
-Buat file `.env` di direktori utama project. Salin format dari `.env.example`, lalu isi dengan secret key milik sendiri.
+Buat file bernama `.env` di direktori utama project. Salin format dari `.env.example`, lalu isi dengan secret key milik sendiri.
 
-Contoh isi `.env`:
+Contoh isi file `.env`:
 
 ```env
 XOR_SECRET_KEY=isi_dengan_secret_key_hex_64_karakter
@@ -157,6 +161,8 @@ Penting: gunakan `XOR_SECRET_KEY` yang sama untuk membaca data yang sebelumnya s
 ### 6. Menyesuaikan Koneksi Database
 
 Periksa konfigurasi di file `database.py` dan sesuaikan dengan MySQL/MariaDB yang digunakan.
+
+Contoh konfigurasi:
 
 ```python
 DB_CONFIG = {
@@ -209,6 +215,6 @@ Untuk penggunaan produksi, sebaiknya gunakan algoritma enkripsi standar yang men
 
 ## Penutup
 
-Melalui aplikasi ini, saya mempelajari bagaimana algoritma Stream XOR dapat diterapkan pada aplikasi berbasis web, mulai dari proses enkripsi, penyimpanan ciphertext ke database, hingga proses dekripsi untuk menampilkan kembali data aslinya.
+Melalui aplikasi ini, saya mempelajari bagaimana metode Stream XOR dapat diterapkan pada aplikasi berbasis web, mulai dari proses enkripsi, penyimpanan ciphertext ke database, hingga proses dekripsi untuk menampilkan kembali data aslinya.
 
 Aplikasi ini juga menjadi latihan untuk memahami penerapan kriptografi dalam operasi CRUD menggunakan Python, Flask, dan MySQL/MariaDB.
